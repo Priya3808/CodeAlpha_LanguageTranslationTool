@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Language Translation Tool</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Language Translation Tool</h1>
+    <textarea id="inputText" placeholder="Enter text here..." rows="6"></textarea>
+
+    <div class="controls">
+      <select id="sourceLang"></select>
+      <select id="targetLang"></select>
+    </div>
+
+    <button id="translateBtn">Translate</button>
+
+    <h3>Translated Text</h3>
+    <textarea id="outputText" rows="6" readonly></textarea>
+    <button id="copyBtn">Copy</button>
+  </div>
+
+<script>
+  // Jinja passes the "languages" Python dictionary into JavaScript
+  const LANGS = {{ languages | tojson | safe }};
+  const sourceSelect = document.getElementById('sourceLang');
+  const targetSelect = document.getElementById('targetLang');
+
+  // Fill dropdowns with language options
+  for (const code in LANGS) {
+    const opt1 = document.createElement('option');
+    opt1.value = code;
+    opt1.text = LANGS[code];
+    sourceSelect.appendChild(opt1);
+
+    const opt2 = document.createElement('option');
+    opt2.value = code;
+    opt2.text = LANGS[code];
+    targetSelect.appendChild(opt2);
+  }
+
+  sourceSelect.value = 'auto';
+  targetSelect.value = 'en';
+
+  // Translate button
+  document.getElementById('translateBtn').addEventListener('click', async () => {
+    const text = document.getElementById('inputText').value;
+    const source = sourceSelect.value;
+    const target = targetSelect.value;
+
+    const res = await fetch('/translate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text, source, target})
+    });
+    const data = await res.json();
+    if (res.ok) {
+      document.getElementById('outputText').value = data.translated_text;
+    } else {
+      alert('Error: ' + (data.error || 'Unknown error'));
+    }
+  });
+
+  // Copy button
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    const out = document.getElementById('outputText');
+    navigator.clipboard.writeText(out.value);
+    alert('Copied!');
+  });
+
+document.getElementById('translateBtn').addEventListener('click', async () => {
+  const text = document.getElementById('inputText').value;
+  const source = sourceSelect.value;
+  const target = targetSelect.value;
+  const res = await fetch('/translate', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({text, source, target})
+  });
+  const data = await res.json();
+  if (res.ok) {
+    document.getElementById('outputText').value = data.translated_text;
+  } else {
+    alert('Error: ' + (data.error || 'Unknown error'));
+  }
+});
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  const out = document.getElementById('outputText');
+  navigator.clipboard.writeText(out.value);
+  alert('Copied!');
+});
+</script>
+</body>
+</html>
